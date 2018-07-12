@@ -65,3 +65,16 @@ You need to log out and in again for these changes to take effect.
 ```
 $ nvidia-docker run --rm nvidia/cuda nvidia-smi
 ```
+After downloading the required images from Dcoker hub and creating a container it should show the host's GPU and the NVidia driver installed on the host through a container. If it does, Dcoker and Nvidia-Docker are installed and ready to use:
+
+![nvidia-smi output](./nvidia-smi.png)
+
+### Building Docker image
+The Redtail image is currently not on the Docker Hub so you will have to build it first. Redtail project uses [NVIDIA TensorRT 3.0](https://developer.nvidia.com/tensorrt) library which has to be downloaded first. Make sure to download **TensorRT 3.0.4 for Ubuntu 16.04 and CUDA 9.0** tar package.
+```
+$ cd <Path to Redtail clone>/redetail/tools/simulation/docker
+$ ./build_ap_redtail_image.sh <Path to TensorRT-3.0.4 tar file>
+```
+Building the image may take some time. If downloading using `apt-get` takes very long time or evern causes the building to fail due timeout, please consider changing the main Ubuntu repository. I had to change the repositories addresses to our univerity's local mirror, you can do so by commenting lines [18](https://github.com/Voidminded/redtail/blob/6c6e11d9ba2da01cddd32ec794eca8e00e51283d/tools/simulation/docker/Ardupilot.kinetic#L18) and [19](https://github.com/Voidminded/redtail/blob/6c6e11d9ba2da01cddd32ec794eca8e00e51283d/tools/simulation/docker/Ardupilot.kinetic#L19) from the [Ardupilot.kinetic](https://github.com/Voidminded/redtail/blob/master/tools/simulation/docker/Ardupilot.kinetic) file and uncommenting lines [15](https://github.com/Voidminded/redtail/blob/6c6e11d9ba2da01cddd32ec794eca8e00e51283d/tools/simulation/docker/Ardupilot.kinetic#L15) and [16](https://github.com/Voidminded/redtail/blob/6c6e11d9ba2da01cddd32ec794eca8e00e51283d/tools/simulation/docker/Ardupilot.kinetic#L16).
+
+Once the build is finished, verify it by running `docker images` command:
