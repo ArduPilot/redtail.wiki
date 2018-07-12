@@ -80,3 +80,12 @@ Building the image may take some time. If downloading using `apt-get` takes very
 Once the build is finished, verify it by running `docker images` command:
 
 ![docker images aoutput](./images/docker-images.png)
+
+### Creating container
+To create a container, navigate to `redtail/tools/simulation` and run `run_ardupilot_docker.sh` script. The script has 3 optional parameters:
+```
+run_redtail_docker.sh [container_name] [host_data_dir] [container_data_dir] 
+```
+where `container_name` is the name of the container (default: `redtail-sim-v2`). `host_data_dir` is the full path to a directory on the host to mount into the container (default: `/data`), this is a shared directory between host and the container, it is recommended to set it to the path containing the clone to this repository or can access to the repository's clone from as we need it to install the components in container later. `container_data_dir` is the full path to the directory in the container to which `host_data_dir` will be mapped (default: `/data`)
+
+**Note**: make sure to connect all devices like camera or joystick **before** starting the container.
