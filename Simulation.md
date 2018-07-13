@@ -151,4 +151,44 @@ Now open Gazebo window and see the drone taking off and hovering. Try navigating
 
 If the axis of your controller does not match the axis of drone, pass the correct `joy_type` parameter to the launch file.
 
- 
+### Running DNN for controlling the drone
+To perform a full simulation with the DNN and controller using fake video input (e.g. a static image or a video), we have provided `trailnet_ap_debug.launch` launch file in `redtail_debug` ROS package.
+
+These are important parameters which should be set to run properly:
+* `prototxt_path` is the path to TrailNet cafe prototxt file, in default path it is assumed the redtail repository exists in the root of `/data/` folder
+* `model_path` is the path to TrailNet cafe model file, in default path it is assumed the redtail repository exists in the root of `/data/` folder
+* `media_path` is the address to the fake media file you want to feed to the network, either a trail image or video
+* `is_vide` is to determine if the medi file is an still image or video clip. If set to `false`, the node will publish the image at 30Hz for faking a video.
+
+You can launch the launch file:
+```bash
+$ roslaunch  redtail_debug trailnet_ap_debug.launch
+```
+Verify that there is a `/trails_dnn/network/output` topic by running `rostopic list`. As an additional check, the topic can be checked for a data by running `rostopic echo /trails_dnn/network/output`. The output should be something like this:
+    ```
+    header:
+      seq: 96
+      stamp:
+        secs: 1501020201
+        nsecs: 514571455
+      frame_id: ''
+    height: 1
+    width: 1
+    encoding: 32FC6
+    is_bigendian: 0
+    step: 24
+    data: [110, 74, 230, 58, 135, 125, 95, 60, 228, 14, 124, 63, 133, 26, 6, 61, 156, 75, 115, 63, 91, 87, 138, 60]
+    ```
+Note that the `data` is a float array of size 6 in raw byte format which is not very readable. To convert to float array, use the simple Python script:
+    ```python
+    import struct
+    data = bytearray([110, 74, 230, 58, 135, 125, 95, 60, 228, 14, 124, 63, 133, 26, 6, 61, 156, 75, 115, 63, 91, 87, 138, 60])
+    print(struct.unpack('<%df' % (len(data) / 4), data))
+    ```
+Below is the sample output of the network (2 heads, 3-way softmax each). The first head generates the first three values, representing the probability the drone is rotated to the left, the center or the right respectively. The last three values are the output of the translation head, representing the probability the drone is left offset, centred or right offset respectively. In this case, there is a ~98% probability the drone is rotated to the right of the trail, and a ~95% probability the drone is in the center of the trail (not laterally offset):
+    ```
+    (0.0017569789197295904, 0.013640767894685268, 0.9846022129058838, 0.03274013474583626, 0.9503724575042725, 0.016887357458472252)
+    ```
+Switch to Gazebo and make sure the drone is hovering. Now press the `A` button on the joystick and watch the drone fly! Press the `B` button to disable DNN control. At any time during the flight, you can override DNN behaviour from the joystick.
+
+
