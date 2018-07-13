@@ -13,7 +13,8 @@ Testing the code in the simulator is generally a good idea that helps to avoid e
 It is recommended to use the provided Docker image that installs all the requirements on a separate isolated virtual machine, however, if you prefer installing the components on your computer we will list the required components.
 
 * [Using Docker](#ardupilot-docker)
-* [Required Components][#requred-components-list)
+* [Running components](#running-components)
+* [Required Components][#required-components-list)
 
 ## Ardupilot Docker
 [Docker](https://www.docker.com) is the preferred way to set up a simulation environment as it allows the user to completely isolate all software changes from the host system, as well as have multiple simulation environments on the same machine. 
@@ -161,11 +162,14 @@ These are important parameters which should be set to run properly:
 * `is_vide` is to determine if the medi file is an still image or video clip. If set to `false`, the node will publish the image at 30Hz for faking a video.
 
 You can launch the launch file:
+
 ```bash
 $ roslaunch  redtail_debug trailnet_ap_debug.launch
 ```
+
 Verify that there is a `/trails_dnn/network/output` topic by running `rostopic list`. As an additional check, the topic can be checked for a data by running `rostopic echo /trails_dnn/network/output`. The output should be something like this:
-    ```
+
+```
     header:
       seq: 96
       stamp:
@@ -178,17 +182,34 @@ Verify that there is a `/trails_dnn/network/output` topic by running `rostopic l
     is_bigendian: 0
     step: 24
     data: [110, 74, 230, 58, 135, 125, 95, 60, 228, 14, 124, 63, 133, 26, 6, 61, 156, 75, 115, 63, 91, 87, 138, 60]
-    ```
+```
+
 Note that the `data` is a float array of size 6 in raw byte format which is not very readable. To convert to float array, use the simple Python script:
-    ```python
+
+```python
     import struct
     data = bytearray([110, 74, 230, 58, 135, 125, 95, 60, 228, 14, 124, 63, 133, 26, 6, 61, 156, 75, 115, 63, 91, 87, 138, 60])
     print(struct.unpack('<%df' % (len(data) / 4), data))
-    ```
+```
+
 Below is the sample output of the network (2 heads, 3-way softmax each). The first head generates the first three values, representing the probability the drone is rotated to the left, the center or the right respectively. The last three values are the output of the translation head, representing the probability the drone is left offset, centred or right offset respectively. In this case, there is a ~98% probability the drone is rotated to the right of the trail, and a ~95% probability the drone is in the center of the trail (not laterally offset):
-    ```
+
+```
     (0.0017569789197295904, 0.013640767894685268, 0.9846022129058838, 0.03274013474583626, 0.9503724575042725, 0.016887357458472252)
-    ```
+```
+
 Switch to Gazebo and make sure the drone is hovering. Now press the `A` button on the joystick and watch the drone fly! Press the `B` button to disable DNN control. At any time during the flight, you can override DNN behaviour from the joystick.
 
-
+## Required Components List
+It is strongly recommended to use the provided Docker image, but if you prefer to install and run the system directly from your computer, here's a list of all the components inside the Docker image:
+* GStreamer
+* Gazebo 8
+* [Ardupilot Gazebo Plugin & Models](https://github.com/SwiftGust/ardupilot_gazebo)
+* PX4tools
+* [DroneKit Python](https://github.com/dronekit/dronekit-python)
+* [Pymavlink](https://github.com/ArduPilot/pymavlink)
+* [MAVLink](https://github.com/mavlink/mavlink)
+* [ArduPilot Project](https://github.com/ArduPilot/ardupilot)
+* ROS Kinetic
+* OpenCV 3.3.1 (custom build)
+* [NVIDIA TensorRT](https://developer.nvidia.com/tensorrt) ** TensorRT 3.0.4 for Ubuntu 16.04 and CUDA 9.0**
