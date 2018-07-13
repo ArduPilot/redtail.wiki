@@ -14,7 +14,7 @@ It is recommended to use the provided Docker image that installs all the require
 
 * [Using Docker](#ardupilot-docker)
 * [Running components](#running-components)
-* [Required Components][#required-components-list)
+* [Required Components](#required-components-list)
 
 ## Ardupilot Docker
 [Docker](https://www.docker.com) is the preferred way to set up a simulation environment as it allows the user to completely isolate all software changes from the host system, as well as have multiple simulation environments on the same machine. 
