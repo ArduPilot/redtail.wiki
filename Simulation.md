@@ -1,7 +1,9 @@
+<!---
 ```diff
 -[Note]
 ```
 _This page is a modified version of [Testing in Simulator · NVIDIA-Jetson/redtail Wiki](https://github.com/NVIDIA-Jetson/redtail/wiki/testing-in-simulator) that covers preparing the system to run [ArduCopter](http://ardupilot.org/copter/) on [Gazebo Simulator with SITL](http://ardupilot.org/dev/docs/using-gazebo-simulator-with-sitl.html)._
+-->
 ```diff
 +[Note]
 ```
