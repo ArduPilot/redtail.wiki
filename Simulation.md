@@ -212,4 +212,4 @@ It is strongly recommended to use the provided Docker image, but if you prefer t
 * [ArduPilot Project](https://github.com/ArduPilot/ardupilot)
 * ROS Kinetic
 * OpenCV 3.3.1 (custom build)
-* [NVIDIA TensorRT](https://developer.nvidia.com/tensorrt) ** TensorRT 3.0.4 for Ubuntu 16.04 and CUDA 9.0**
+* [NVIDIA TensorRT](https://developer.nvidia.com/tensorrt) **TensorRT 3.0.4 for Ubuntu 16.04 and CUDA 9.0**
