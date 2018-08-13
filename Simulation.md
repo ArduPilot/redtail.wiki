@@ -11,7 +11,7 @@ It is recommended to use the provided Docker image that installs all the require
 
 * [Using Docker](#ardupilot-docker)
 * [Running components](#running-components)
-* [Trail navigation using Google Maps API in Gazebo simulator](trail_navigation_using_google_maps_api_in_gazebo_simulator)
+* [Trail navigation using Google Maps API in Gazebo simulator](#trail_navigation_using_google_maps_api_in_gazebo_simulator)
 * [Required Components](#required-components-list)
 
 ## Ardupilot Docker
