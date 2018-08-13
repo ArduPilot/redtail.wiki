@@ -1,13 +1,4 @@
-<!---
-```diff
--[Note]
-```
 _This page is a modified version of [Testing in Simulator · NVIDIA-Jetson/redtail Wiki](https://github.com/NVIDIA-Jetson/redtail/wiki/testing-in-simulator) that covers preparing the system to run [ArduCopter](http://ardupilot.org/copter/) on [Gazebo Simulator with SITL](http://ardupilot.org/dev/docs/using-gazebo-simulator-with-sitl.html)._
--->
-```diff
-+[Note]
-```
-_We are planning to upgrade the Gazebo from version 8 to 9 so that we can use trail maps directly from Gazebo_
 
 # Introduction
 Testing the code in the simulator is generally a good idea that helps to avoid expensive hardware failures. In this page, we will introduce how to use the provided Docker image to have [Gazebo](http://gazebosim.org/) simulation platform that enables [SITL Simulator (Software in the Loop)](http://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html) testing of the project's code on ArduCopter. 
@@ -16,6 +7,7 @@ It is recommended to use the provided Docker image that installs all the require
 
 * [Using Docker](#ardupilot-docker)
 * [Running components](#running-components)
+* [Trail navigation using Google Maps API in Gazebo simulator](trail_navigation_using_google_maps_api_in_gazebo_simulator)
 * [Required Components](#required-components-list)
 
 ## Ardupilot Docker
@@ -89,7 +81,7 @@ Once the build is finished, verify it by running `docker images` command:
 
 To create a container, navigate to `redtail/tools/simulation` and run `run_ardupilot_docker.sh` script. The script has 3 optional parameters:
 ```bash
-run_redtail_docker.sh [container_name] [host_data_dir] [container_data_dir] 
+run_ardupilot_docker.sh [container_name] [host_data_dir] [container_data_dir] 
 ```
 where `container_name` is the name of the container (default: `redtail-sim-v2`). `host_data_dir` is the full path to a directory on the host to mount into the container (default: `/data`), this is a shared directory between host and the container, it is recommended to set it to the path containing the clone to this repository or can access to the repository's clone from as we need it to install the components in container later. `container_data_dir` is the full path to the directory in the container to which `host_data_dir` will be mapped (default: `/data`)
 
@@ -202,6 +194,81 @@ Below is the sample output of the network (2 heads, 3-way softmax each). The fir
 
 Switch to Gazebo and make sure the drone is hovering. Now press the `A` button on the joystick and watch the drone fly! Press the `B` button to disable DNN control. At any time during the flight, you can override DNN behaviour from the joystick.
 
+## Trail navigation using Google Maps API in Gazebo simulator
+It is possible to use [Google Maps' satellite view as the ground plane for Gazebo simulator](http://gazebosim.org/tutorials?tut=static_map_plugin&cat=build_world). We used this feature to insert the satellite view of trails in Gazebo and use this system to autonomously navigate trails.
+
+[![GoogZebo](https://img.youtube.com/vi/W93qenM5U4Q/0.jpg)](https://youtu.be/W93qenM5U4Q)
+
+We have prepared a [Gazebo world](https://github.com/Voidminded/redtail/blob/master/ros/packages/redtail_debug/gazebo/ap_googzebo.world) which load's [SFU's trails](https://www.google.ca/maps/@49.2699951,-122.895393,345m/data=!3m1!1e3) in Gazebo and adds a [modified version of IRIS quadcopter](https://github.com/Voidminded/redtail/tree/master/ros/packages/redtail_debug/gazebo/iris_camera_ros) to the world.
+
+### Preparing the simulator
+For using this world you need the following requirements:
+* A Google API key which you can get from [here](https://developers.google.com/maps/documentation/static-maps/get-api-key). Enter your API key (we are only going to use "Static Map" feature) [in this line](https://github.com/Voidminded/redtail/blob/9ec1828b6b4b8a197f5cedafdee3158a6f3737e0/ros/packages/redtail_debug/gazebo/ap_googzebo.world#L13)
+* The modified version of IRIS drone uses [a version of "Small gimball 2D"](https://github.com/Voidminded/redtail/tree/master/ros/packages/redtail_debug/gazebo/gimbal_small_2d_fixed_ros) with fixed angle of 0.6 rad and ROSCameraPlugin for publishing the image on `/camera/image_raw` topic. In order to Gazebo be able to find this model you have to add the address where this model is stored to `GAZEBO_MODEL_PATH`.
+```bash
+$ export GAZEBO_MODEL_PATH=<Path_to_redtail_cloned_repo>/ros/packages/redtail_debug/gazebo
+```
+if you are using the docker container this path would be `/data/redtail/ros/packages/redtail_debug/gazebo`:
+```bash
+$ export GAZEBO_MODEL_PATH=/data/redtail/ros/packages/redtail_debug/gazebo
+```
+You can add this to your `bashrc` to avoid typing it every time you need to launch the world:
+```bash
+echo 'export GAZEBO_MODEL_PATH=/data/redtail/ros/packages/redtail_debug/gazebo' >> ~/.bashrc
+source ~/.bashrc
+```
+* [Optional] if you like your ArduCopter SITL show the correct position and track of the drone on the it's own map (as shown in the video above) you need to add this location in [ArduPilot autotest location list](https://github.com/ArduPilot/ardupilot/blob/master/Tools/autotest/locations.txt) and load the drone in that location when you want to run SITL by passing `-L <your_location_name>` to `sim_vehicle.py`.
+To add the current location that is set in the world file to your locations list in docker image:
+```bash
+$ echo `SFUTrail=49.2699951,-122.8953930,0,0` >> ~/ardupilot/Tools/autotest/locations.txt
+```
+
+### Running components
+If all the Gazebo setup is done correctly, launching the Gazebo launch file from `redtail_debug` package will start the Gazebo simulator with Google maps images as ground plane and IRIS landed in the middle:
+```bash
+$ roslaunch redtail_debug ap_gazebo.launch
+```
+Which will look like this:
+
+![GoogZebo + IRIS](./images/GoogZebo.png)
+
+In case you see the following error and Gazebo crashes after downloading the images:
+
+![Dumb boost::rename error](./images/gezebo-error.png)
+
+its because `boost::rename` does now create the destination folder if it does not exist, try creating the `models` folder for Gazebo yourself and start the simulator:
+```bash
+$ cd ~/.gazebo
+$ mkdir models
+```
+After running Gazebo, its time to run ArduPilot SITL. In a separate terminal:
+```
+$ cd ~/ardupilot/ArduCopter
+$ sim_vehicle.py -L SFUTrail -f gazebo-iris -D --map
+```
+Which should open ArduCopter SITL:
+
+![ArduCopter at SFU](./images/Ardumap.png)
+
+Make sure your joystick is connected and being detected as `/dev/input/js*` if it is any address other than `/dev/input/js0` pass the correct address using `joy_dev` argument to the following launch file, in a separate terminal launch mavros so that the ROS controller can talk to simulator:
+```bash
+$ roslaunch px4_controller ap_sim_mavros.launch
+```
+
+Now its time to run the Redtail controller, in a separate terminal launch `ap_sim_controller.launch`:
+```bash
+$ roslaunch px4_controller ap_sim_controller.launch
+```
+
+Wait for the node to initialise, connect to the drone, and after handshake the drone should takeoff and gain 1.5 meters altitude. After that you can easily control the drone using the joystick controller.
+
+If you wish to use DNN for autonomous trail following, in a separate terminal:
+```bash
+$ roslaunch redtail_debug trailnet_ap_debug.launch
+```
+
+Press joystick button 0 (`A` or `X`) on the controller and see the drone following trails autonomously using TrailNet, you can stop autonomous navigation by pressing button 1 (`B` or `O`) on the controller. To find the correct button on your controller check `/joy` topic.
+
 ## Required Components List
 It is strongly recommended to use the provided Docker image, but if you prefer to install and run the system directly from your computer, here's a list of all the components inside the Docker image:
 * GStreamer
@@ -215,3 +282,4 @@ It is strongly recommended to use the provided Docker image, but if you prefer t
 * ROS Kinetic
 * OpenCV 3.3.1 (custom build)
 * [NVIDIA TensorRT](https://developer.nvidia.com/tensorrt) **TensorRT 3.0.4 for Ubuntu 16.04 and CUDA 9.0**
+* [Google cloud API key](https://developers.google.com/maps/documentation/static-maps/get-api-key)
