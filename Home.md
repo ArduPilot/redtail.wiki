@@ -7,5 +7,7 @@ It is usually a very good idea to develop and test everything in a simulator bef
 ## Hardware setup
 Progress on deploying this package on a drone running ArduCopter on a Pixhawk 2.1 (cube) is covered in [this blog post](https://discuss.ardupilot.org/t/gsoc-2018-complex-autonomous-tasks-onboard-a-uav-using-a-monocular-camera/30021?u=voidminded)
 
+You should be able to run this project on any drone uses ArduCopter and autopilot and is equipped with a front facing camera and optical flow sensor for navigation in GPS denied environments and also an NVIDIA Jetson module for running TrailNet DNN on it. If you have such a drone ready to fly, follow [these instructions](Hardware) to prepare your drone for this project and start flying.
+
 ## References
 [NVIDIA-Jetson/redtail Wiki](https://github.com/NVIDIA-Jetson/redtail/wiki)
