@@ -50,9 +50,9 @@ There is a ROS launch file that launches a USB camera connected to J120's USB us
 $ roslaunch redtail_debug ap_gscam_robot.launch
 ```
 When you are running the CNN for the first time, it takes a while to for the model to be compiled and loaded. The compiled model will be cached so it's just first-time delay only.
-Runnign this, the camera should start streaming the image on `/camera/image_raw` ROS topic, caffe_ros node will subscribe to this topic and use the images to select a turning angle for drone using TrailNet.
+Running this, the camera should start streaming the image on `/camera/image_raw` ROS topic, caffe_ros node will subscribe to this topic and use the images to select a turning angle for drone using TrailNet.
 
-You can run rviz on the host computer to see the image and model's output and make sure everything is running correctly. Whenever you want the host computer to connect to ROS components on Jetson, you have to export the `ROS_IP` and `ROS_MASTER_URI` on the working terminal (or add it to your bashrc, if you prefer, although not recommended), assuiming the host computer's IP address is `10.0.1.20` (the first IP address assigned by WiFi access point)
+You can run rviz on the host computer to see the image and model's output and make sure everything is running correctly. Whenever you want the host computer to connect to ROS components on Jetson, you have to export the `ROS_IP` and `ROS_MASTER_URI` on the working terminal (or add it to your bashrc, if you prefer, although not recommended), assuming the host computer's IP address is `10.0.1.20` (the first IP address assigned by WiFi access point)
 ```bash
 $ export ROS_MASTER_URI=http://10.0.1.128:11311
 $ export ROS_IP=10.0.1.20
@@ -65,13 +65,13 @@ Point the drone toward trails and you should see something like:
 
 ![rviz output](https://github.com/NVIDIA-Jetson/redtail/wiki/images/TrailNet_RViz.png)
 
-NOTE: if your host IP is anything other than `10.0.1.20` (in case you have more than one device connected to WiFi access point), please use the correct IP address and launch the launchfile with correct `host_ip` argument if you want gscam to stream the video directly to your host computer:
+NOTE: if your host IP is anything other than `10.0.1.20` (in case you have more than one device connected to WiFi access point), please use the correct IP address and launch the launch file with correct `host_ip` argument if you want gscam to stream the video directly to your host computer:
 ```bash
 $ roslaunch redtail_debug ap_gscam_robot.launch host_ip:=<your-host-ip>
 ```
 
 ### Mavros and joystick 
-Connect your wireless joystick's doungle to the second USB port on J120, and make sure you can see it in `/dev/input/js*`, then use the following launch file to launch the joy node and mavros node:
+Connect your wireless joystick's dongle to the second USB port on J120, and make sure you can see it in `/dev/input/js*`, then use the following launch file to launch the joy node and mavros node:
 ```bash
 $ roslaunch px4_controller ap_robot_mavros.launch
 ``` 
@@ -84,3 +84,67 @@ After launching this file mavros should connect to mavlink and show the FCU info
 $ rostopic echo /joy
 ```
 You should see all the messages from your joystick, find buttons 0 and 1 on your joystick which you need to trigger and stop autonomous navigation with, also axis 0 for altitude change, 1 for manual yaw correction, and 3 for manual forward/backward movement. 
+
+## Flying 
+
+### Safety warning
+Please make sure that you have a safe environment to fly the drone. In particular:
+* Make sure you know and obey all relevant local laws and regulations.
+* Make sure there is a safety pilot with you who can use RC transmitter connected to drone to take control, override the controller commands and disable drone motors directly from the transmitter via a "kill switch".
+* For the very first experiments we recommend flying the drone in an open field where operating RC aircraft and drones are permitted. As an additional safety measure, we suggest trying the drone to the ground using sufficiently long and lightweight rope.
+* Make sure the drone flies stably and hover completely stable using optical flow sensor in Loiter mode and with no issues before running the code on Jetson and switching to autonomous mode.
+* Make sure you have run the whole stack once in the simulator and are completely comfortable with manoeuvring the drone around with joystick and are sure which two buttons on joystick activate/deactivate the autonomous navigation
+
+### Pre-launch steps
+1. Power on the transmitter and set it on Loiter flight mode.
+2. Power on the drone by connecting the battery.
+    *  In some cases the PX4Flow can not be initialized correctly by connecting the battery, you need to power on the flight controller through USB first and then connect the battery. 
+3. Wait for flight controller to finish the initialization process.
+4. Because optical flow requires good sonar/range finder data when the optical flow is enabled, While the vehicle is disarmed lift the vehicle straight up to at least 50cm but no higher than 2m (if the rangefinder sees a distance of over 2m you will need to restart the flight controller). You should hear the tone if you have a buzzer and the LEDs will change to green/blue (with/without GPS lock).
+5. If you have safety switch on the drone, press and hold to deactivate it
+
+### Jetson initialization
+Check that the Jetson is powered as well. Wait a minute or two for the Jetson to boot and WiFi access point appears in your WiFi list and connect to its WiFi network. Next, SSH to the board.
+
+You need to run several components on the drone, it's your call to use [terminal multiplexer (tmux)](http://linuxcommand.org/lc3_adv_termmux.php) which is already installed on Jetson or open several terminals on host computer and SSH through each one. Though it is strongly recommended to use tmux, so that if the WiFi connection between the host computer and Jetson get disconnected, the system keep running without any issue.
+
+1. Launch mavros and joystick nodes:
+```bash
+$ roslaunch px4_controller ap_robot_mavros.launch
+```
+
+  * You can choose to run the joystick node on the host computer instead of connecting it to the J120 and having to be close to the drone to control it, but this is not recommended. On the host computer:
+```bash
+$ export ROS_MASTER_URI=http://10.0.1.128:11311
+$ export ROS_IP=10.0.1.20
+$ rosrun joy joy_node _dev:=/dev/input/js0 _autorepeat_rate:=30
+```
+
+2. Ask mavros to publish all the topics and set the stream rate
+```bash
+$ rosrun mavros mavsys rate --all 10
+```
+
+3. Run the camera, TrailNet, and redtail_debug nodes:
+```bash 
+$ roslaunch redtail_debug ap_gscam_robot.launch
+```
+
+4. Running the controller node:
+There are two ways to run the controller, we are strongly recommending to run this node with the default setting in the launch file (`alt_gain=0.0`) after taking off manually and hovering stably in Loiter mode. Position the drone in the desired location and orientation:
+```bash 
+$ roslaunch px4_controller ap_robot_controller.launch
+```
+But if you like the controller to automatically arm the drone, take off, and gain altitude please pass the desired altitude and a floating point number to `alt_gain` parameter in launch file:
+```bash 
+$ roslaunch px4_controller ap_robot_controller.launch alt_gain:=1.5
+```
+_Be alerted!_ that if you launch the controller in second method while the drone is in the air, it will gain `alt_gain` meters altitude in addition to current altitude and it can easily crash to the trees above the trail.
+
+5. Check the console and wait for the controller's state machine to go to **NAVIGATION** state.
+
+6. Make sure the drone can get commands from the controller by moving the drone slightly forward/backward using right stick on the joystick
+
+7. Position the drone on the trail and press and release **A** button on the joystick. The drone should start flying along the trail. You can disable autonomous mode and stop the drone using **B** button. You can also control the drone with the joystick or transmitter even in autonomous mode - the joystick and transmitter commands override the DNN.
+
+**WARNING**: There is a known issue that the controller stops publishing control commands on `/mavros/setpoint_raw/local` after takeoff, we are working on resolving this issue.
