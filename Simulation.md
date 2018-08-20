@@ -131,7 +131,7 @@ When it is fully loaded, you should see the drone is connected to SITL in the SI
 ### Running ArduPilot controller
 To be able to control the drone using ROS, you have to use `Mavros` package which is a bridge between `Mavlink` protocol and `ROS interface`. We have prepared a launch file which runs mavros node and connects to the simulator automatically.
 ```bash
-$ roslaunch px4_controller arducopter.launch
+$ roslaunch px4_controller ap_sim_mavros.launch
 ```
 If you have changed the simulator port, running the simulator on another computer (Jetson for example), or using hardware instead of the simulator, make pass the appropriate `fcu_url` parameter to the launch file. 
 
@@ -142,7 +142,7 @@ The Redtail controller node is the same for `ArduCopter`, `PX4`, and `APMRover`.
 
 Wait for the previous node to fully initialize and make sure it is running properly and mavros is connected to the simulator. In a new terminal connected to the container launch the following ROS launch file:
 ```bash
-roslaunch px4_controller ap_controller.launch
+roslaunch px4_controller ap_sim_controller.launch
 ```
 The controller sends handshake commands to the FCU, tries to put the drone if `GUIDED` mode and arm the drone. If the arming is successful it will automatically take the drone off and waits for control commands either from the joystick of DNN.
 
